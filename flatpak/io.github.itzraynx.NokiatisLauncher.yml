@@ -1,0 +1,61 @@
+# Flathub manifest — Nokiatis Launcher (proprietary, prebuilt)
+#
+# The launcher is closed-source: this manifest uses `extra-data`, so Flathub
+# does NOT host or rebuild the app. The official AppImage is downloaded from
+# this repository's GitHub Releases at install time and its SHA-256 is verified
+# against the value below (kept in sync with latest.json by x-checker-data).
+#
+# See README.md in this folder for the Flathub submission guide.
+app-id: io.github.itzraynx.NokiatisLauncher
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: nokiatis-launcher
+separate-locales: false
+
+finish-args:
+  # Display, audio, GPU (needed to launch Minecraft itself too)
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  # Keep instances/modpacks shared with other launchers
+  - --filesystem=~/.minecraft
+  - --filesystem=xdg-download
+  # Tray icon + notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+
+modules:
+  - name: nokiatis-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 nokiatis-launcher.sh /app/bin/nokiatis-launcher
+      - install -Dm644 io.github.itzraynx.NokiatisLauncher.desktop /app/share/applications/io.github.itzraynx.NokiatisLauncher.desktop
+      - install -Dm644 io.github.itzraynx.NokiatisLauncher.metainfo.xml /app/share/metainfo/io.github.itzraynx.NokiatisLauncher.metainfo.xml
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/io.github.itzraynx.NokiatisLauncher.png
+    sources:
+      - type: file
+        path: nokiatis-launcher.sh
+      - type: file
+        path: io.github.itzraynx.NokiatisLauncher.desktop
+      - type: file
+        path: io.github.itzraynx.NokiatisLauncher.metainfo.xml
+      - type: file
+        path: icon.png
+      # The official build — downloaded at install time, never rebuilt.
+      # size/sha256 must match the asset in latest.json for this tag.
+      - type: extra-data
+        filename: nokiatis-launcher.AppImage
+        url: https://github.com/itzraynx/nokiatis-luancher-undates/releases/download/v0.19.221/Nokiatis.Launcher_0.19.221_amd64.AppImage
+        size: 115578048
+        sha256: 04471b1f2f236dc2bdc8352b608724f303ec03fad506e7365de6eb78b3ab6b0a
+        # flatpak-external-data-checker reads latest.json and opens an
+        # automatic update PR on Flathub for every new launcher release.
+        x-checker-data:
+          type: json
+          url: https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/main/latest.json
+          version-query: .tag_name | sub("^v"; "")
+          url-query: '.assets[] | select(.name | endswith("_amd64.AppImage")) | .browser_download_url'

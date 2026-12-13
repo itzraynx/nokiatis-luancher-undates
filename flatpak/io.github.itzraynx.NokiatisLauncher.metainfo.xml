@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Flathub / KDE Discover / GNOME Software -->
+<component type="desktop-application">
+  <id>io.github.itzraynx.NokiatisLauncher</id>
+
+  <name>Nokiatis Launcher</name>
+  <summary>A sleek Minecraft launcher with its own identity</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+
+  <developer id="io.github.itzraynx">
+    <name>itzraynx</name>
+  </developer>
+
+  <description>
+    <p>
+      Nokiatis Launcher is a sleek Minecraft launcher with its own identity.
+      Manage your instances, modpacks and accounts and get playing in minutes.
+    </p>
+    <p>
+      This is a fan-made launcher for Minecraft. It is not an official Minecraft
+      product, and it is not approved by or associated with Mojang or Microsoft.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.itzraynx.NokiatisLauncher.desktop</launchable>
+  <provides>
+    <binary>nokiatis-launcher</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/itzraynx/nokiatis-luancher-undates</url>
+  <url type="bugtracker">https://github.com/itzraynx/nokiatis-luancher-undates/issues</url>
+
+  <categories>
+    <category>Game</category>
+  </categories>
+
+  <!--
+    TODO before Flathub submission: upload 1-3 real screenshots of the running
+    launcher to flatpak/screenshots/ in this repository (e.g. main-window.png)
+    and keep these URLs in sync. Flathub rejects submissions without screenshots.
+  -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>The Nokiatis Launcher main window</caption>
+      <image>https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/main/flatpak/screenshots/main-window.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.19.221" date="2026-09-14"/>
+    <release version="0.19.220" date="2026-09-12"/>
+    <release version="0.19.219" date="2026-09-09"/>
+    <release version="0.19.218" date="2026-09-09"/>
+    <release version="0.19.216" date="2026-09-09"/>
+    <release version="0.19.214" date="2026-09-07"/>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+</component>

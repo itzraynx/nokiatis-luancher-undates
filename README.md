@@ -9,6 +9,7 @@ Public update channel for the **Nokiatis Launcher** — a sleek Minecraft launch
 | `install.sh` | One-command Linux installer (CachyOS, Arch, Ubuntu, Fedora, openSUSE, …) |
 | `latest.json` | Release manifest — current version, download URLs and SHA-256 checksums for every build |
 | `policy.json` | Force-update policy (kill switch + minimum forced version) |
+| `flatpak/` | Flathub / KDE Discover app-store submission package (closed-source friendly, no source code included) |
 
 Update artifacts are signed with minisign (Tauri updater). Launchers verify signatures against the public key embedded at build time.
 
@@ -60,6 +61,25 @@ curl -fsSL https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/
 ```bash
 curl -fsSL https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/main/install.sh | bash -s -- --uninstall
 ```
+
+---
+
+## 🛒 App stores (KDE Discover, GNOME Software)
+
+The launcher is being submitted to **Flathub** — the app store that appears
+inside **KDE Discover** on CachyOS and most Linux distros. Flathub supports
+closed-source apps: it only downloads the official verified build at install
+time (no source code is shared). The full submission package lives in
+[`flatpak/`](./flatpak/).
+
+Once accepted, users install it with:
+
+```bash
+flatpak install flathub io.github.itzraynx.NokiatisLauncher
+```
+
+…or simply search for **“Nokiatis Launcher”** in Discover. Updates are
+published to the store automatically from `latest.json`.
 
 ---
 

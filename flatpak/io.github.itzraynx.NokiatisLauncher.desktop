@@ -1,0 +1,9 @@
+[Desktop Entry]
+Categories=Game;
+Comment=A sleek Minecraft launcher with its own identity
+Exec=nokiatis-launcher %U
+Icon=io.github.itzraynx.NokiatisLauncher
+MimeType=application/x-modrinth-modpack+zip;x-scheme-handler/modrinth
+Name=Nokiatis Launcher
+Terminal=false
+Type=Application
