@@ -63,6 +63,18 @@ curl -fsSL https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/
 
 ---
 
+## 🛠 Troubleshooting
+
+- **`.deb` install fails on Ubuntu/Debian** (e.g. `libwebkit2gtk-4.1-0` cannot be installed on your system): the installer **verifies the installation** and, if the package did not really install, automatically falls back to the portable AppImage — which bundles all required libraries and works user-level without sudo. You can also force it up front:
+
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/itzraynx/nokiatis-luancher-undates/main/install.sh | bash -s -- --appimage
+  ```
+- **`libEGL.so.1: cannot open shared object file` when starting:** the launcher is a graphical app — it needs a desktop session with GPU/EGL drivers. It will not run on a headless server (e.g. a cloud VM without a GUI). This is unrelated to the installer.
+- **`nokiatis-launcher: command not found` after install:** open a new terminal (or log out and back in) so `~/.local/bin` is on your `PATH`.
+
+---
+
 ## 📦 Manual download
 
 All builds live on the [Releases page](https://github.com/itzraynx/nokiatis-luancher-undates/releases).

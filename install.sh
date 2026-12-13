@@ -247,12 +247,21 @@ install_appimage() {
   write_desktop_entry "$icon_name"
   ensure_path
 
+  [ -x "$APPIMAGE" ] || die "Installation failed — the AppImage file is missing."
+  [ -x "$WRAPPER" ] || die "Installation failed — the nokiatis-launcher command is missing."
   ok "Nokiatis Launcher $VERSION installed!"
   echo
   info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
 }
 
 # ---------- native package installs ----------
+package_installed_deb() {
+  need_cmd dpkg && dpkg -s nokiatis-launcher 2>/dev/null | grep -q '^Status: install ok installed'
+}
+package_installed_rpm() {
+  need_cmd rpm && rpm -q nokiatis-launcher >/dev/null 2>&1
+}
+
 install_deb() {
   need_cmd dpkg || { warn "dpkg not found — falling back to the AppImage install."; install_appimage; return 0; }
   local asset url sha
@@ -268,17 +277,36 @@ install_deb() {
   download "$url" "$tmp/$asset"
   verify_sha256 "$tmp/$asset" "$sha"
 
-  if run_as_root apt-get install -y "$tmp/$asset"; then
+  if run_as_root apt-get install -y "$tmp/$asset" && package_installed_deb; then
+    rm -rf "$tmp"
     ok "Nokiatis Launcher $VERSION installed!"
-  else
-    warn "apt install failed — trying dpkg + dependency fix…"
-    run_as_root dpkg -i "$tmp/$asset" || true
-    run_as_root apt-get install -f -y
-    ok "Nokiatis Launcher $VERSION installed!"
+    echo
+    info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
+    return 0
   fi
+
+  warn "apt install failed — trying dpkg + dependency fix…"
+  run_as_root dpkg -i "$tmp/$asset" || true
+  run_as_root apt-get install -f -y || true
+
+  # Only claim success if the package is REALLY installed and configured.
+  if package_installed_deb; then
+    rm -rf "$tmp"
+    ok "Nokiatis Launcher $VERSION installed!"
+    echo
+    info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
+    return 0
+  fi
+
+  # The package really did not install (e.g. missing dependencies like
+  # libwebkit2gtk-4.1-0, or no root permissions) — clean up any broken
+  # leftover state and fall back to the portable AppImage, which bundles
+  # everything it needs and installs user-level without sudo.
+  warn "The .deb package could NOT be installed (missing dependencies or not enough permissions)."
+  run_as_root dpkg --remove --force-remove-reinstreq nokiatis-launcher >/dev/null 2>&1 || true
   rm -rf "$tmp"
-  echo
-  info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
+  warn "Falling back to the portable AppImage — it bundles all required libraries."
+  install_appimage
 }
 
 install_rpm() {
@@ -295,19 +323,30 @@ install_rpm() {
   download "$url" "$tmp/$asset"
   verify_sha256 "$tmp/$asset" "$sha"
 
-  if need_cmd dnf; then run_as_root dnf install -y "$tmp/$asset"
-  elif need_cmd yum; then run_as_root yum localinstall -y "$tmp/$asset"
-  elif need_cmd zypper; then run_as_root zypper --non-interactive install "$tmp/$asset"
-  elif need_cmd rpm; then run_as_root rpm -Uvh "$tmp/$asset"
+  if need_cmd dnf; then run_as_root dnf install -y "$tmp/$asset" || true
+  elif need_cmd yum; then run_as_root yum localinstall -y "$tmp/$asset" || true
+  elif need_cmd zypper; then run_as_root zypper --non-interactive install "$tmp/$asset" || true
+  elif need_cmd rpm; then run_as_root rpm -Uvh "$tmp/$asset" || true
   else
     rm -rf "$tmp"
     warn "No supported RPM tool found — falling back to the AppImage install."
     install_appimage; return 0
   fi
+
+  # Only claim success if the package is REALLY installed.
+  if package_installed_rpm; then
+    rm -rf "$tmp"
+    ok "Nokiatis Launcher $VERSION installed!"
+    echo
+    info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
+    return 0
+  fi
+
+  warn "The .rpm package could NOT be installed (missing dependencies or not enough permissions)."
+  run_as_root rpm -e --allmatches nokiatis-launcher >/dev/null 2>&1 || true
   rm -rf "$tmp"
-  ok "Nokiatis Launcher $VERSION installed!"
-  echo
-  info "Start it from your app menu (“Nokiatis Launcher”) or run:  nokiatis-launcher"
+  warn "Falling back to the portable AppImage — it bundles all required libraries."
+  install_appimage
 }
 
 # ---------- uninstall ----------
