@@ -85,6 +85,13 @@ published to the store automatically from `latest.json`.
 
 ## 🛠 Troubleshooting
 
+- **The launcher appears in the app menu but does not open / “not responding”
+  (CachyOS, Arch, NVIDIA GPUs):** two known causes are handled automatically by
+  the `nokiatis-launcher` command: the NVIDIA/WebKitGTK startup freeze and
+  missing FUSE/libfuse2 support (the app is extracted once and run directly,
+  so it starts without FUSE at all). **Re-run the one-line installer** to get
+  the fixed launcher. If anything still fails, check the log at
+  `~/.local/share/nokiatis-launcher/launcher.log` and share its contents.
 - **`.deb` install fails on Ubuntu/Debian** (e.g. `libwebkit2gtk-4.1-0` cannot be installed on your system): the installer **verifies the installation** and, if the package did not really install, automatically falls back to the portable AppImage — which bundles all required libraries and works user-level without sudo. You can also force it up front:
 
   ```bash

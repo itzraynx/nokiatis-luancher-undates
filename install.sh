@@ -147,18 +147,73 @@ verify_sha256() { # $1 = file, $2 = expected sha256 (may be empty)
 # ---------- AppImage install (user-level, no sudo, works everywhere) ----------
 write_wrapper() {
   mkdir -p "$BIN_DIR"
-  cat > "$WRAPPER" <<EOF
+  cat > "$WRAPPER" <<'WRAP'
 #!/bin/sh
 # Nokiatis Launcher — created by install.sh
-APPIMAGE="$APPIMAGE"
-# Prefer a normal (FUSE) launch; if libfuse2 is missing, fall back to
-# extract-and-run mode so the launcher works on every distro anyway.
-if [ -e /dev/fuse ] && command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q 'libfuse\\.so\\.2'; then
-  exec "\$APPIMAGE" "\$@"
-else
-  exec "\$APPIMAGE" --appimage-extract-and-run "\$@"
+#
+# Robust launcher: writes a log (launcher.log) and works around known
+# silent-startup failures:
+#   - NVIDIA + WebKitGTK: the DMABUF renderer can freeze the window at
+#     startup — WEBKIT_DISABLE_DMABUF_RENDERER=1 is set on NVIDIA systems
+#   - no working FUSE/libfuse2: the AppImage is extracted once and the
+#     extracted copy is run directly (fast startup on every run)
+
+APPDIR="__INSTALL_DIR__"
+APPIMAGE="$APPDIR/nokiatis-launcher.AppImage"
+LOG="$APPDIR/launcher.log"
+EXTRACTED="$APPDIR/squashfs-root"
+STAMP="$APPDIR/.appimage-stamp"
+
+# WebKitGTK can freeze at startup on NVIDIA drivers (DMABUF renderer).
+if [ -e /proc/driver/nvidia/version ] || command -v nvidia-smi >/dev/null 2>&1 || lsmod 2>/dev/null | grep -q '^nvidia'; then
+  export WEBKIT_DISABLE_DMABUF_RENDERER=1
 fi
-EOF
+
+echo "=== started $(date) | nvidia-dmabuf-fix=${WEBKIT_DISABLE_DMABUF_RENDERER:-off} ===" >> "$LOG"
+
+fuse_ok() {
+  [ -e /dev/fuse ] || return 1
+  { [ -x /usr/bin/fusermount ] || [ -x /bin/fusermount ]; } || return 1
+  command -v ldconfig >/dev/null 2>&1 || return 1
+  ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2' || return 1
+  return 0
+}
+
+launch() {
+  if [ -t 1 ]; then
+    "$@"
+  else
+    "$@" >> "$LOG" 2>&1
+  fi
+}
+
+if fuse_ok; then
+  launch "$APPIMAGE" "$@"
+  rc=$?
+else
+  ident="$(stat -c '%s_%Y' "$APPIMAGE" 2>/dev/null || echo 0)"
+  if [ ! -x "$EXTRACTED/AppRun" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$ident" ]; then
+    echo "no working FUSE — extracting AppImage (one-time)…" >> "$LOG"
+    rm -rf "$EXTRACTED"
+    ( cd "$APPDIR" && "$APPIMAGE" --appimage-extract >/dev/null 2>>"$LOG" ) || true
+    printf '%s' "$ident" > "$STAMP"
+  fi
+  if [ -x "$EXTRACTED/AppRun" ]; then
+    launch "$EXTRACTED/AppRun" "$@"
+    rc=$?
+  else
+    echo "ERROR: could not extract the AppImage" >> "$LOG"
+    rc=1
+  fi
+fi
+
+if [ "$rc" -ne 0 ]; then
+  echo "exited with code $rc" >> "$LOG"
+  command -v notify-send >/dev/null 2>&1 && notify-send -u critical "Nokiatis Launcher" "The launcher exited unexpectedly (code $rc). Details: $LOG" 2>/dev/null
+fi
+exit "$rc"
+WRAP
+  sed -i "s|__INSTALL_DIR__|$INSTALL_DIR|" "$WRAPPER"
   chmod +x "$WRAPPER"
   ln -sf "$WRAPPER" "$BIN_DIR/nokiatis"
 }
@@ -206,19 +261,20 @@ ensure_path() {
 }
 
 try_install_fuse() {
-  # AppImages normally need libfuse2. Install it when we can, otherwise the
-  # wrapper falls back to extract-and-run mode automatically.
-  if [ -e /dev/fuse ] && need_cmd ldconfig && ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
+  # AppImages normally need libfuse2 + the fusermount helper. Install them when
+  # we can; the wrapper falls back to one-time extraction either way.
+  if [ -e /dev/fuse ] && { [ -x /usr/bin/fusermount ] || [ -x /bin/fusermount ]; } \
+     && need_cmd ldconfig && ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; then
     return 0
   fi
-  info "libfuse2 not found — trying to install it (AppImage support)…"
+  info "libfuse2/fusermount not found — trying to install them (AppImage support)…"
   case "$DISTRO_FAMILY" in
     arch)   run_as_root pacman -S --noconfirm --needed fuse2 && return 0 || true ;;
     debian) { run_as_root apt-get install -y libfuse2t64 2>/dev/null || run_as_root apt-get install -y libfuse2; } && return 0 || true ;;
-    fedora) run_as_root dnf install -y fuse-libs && return 0 || true ;;
+    fedora) run_as_root dnf install -y fuse-libs fuse && return 0 || true ;;
     suse)   run_as_root zypper --non-interactive install fuse && return 0 || true ;;
   esac
-  warn "Could not install libfuse2 — the launcher will use extract-and-run mode (slower startup)."
+  warn "Could not install libfuse2 — the launcher will extract itself once at first start (works fine either way)."
   return 0
 }
 

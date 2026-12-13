@@ -27,22 +27,20 @@ flatpak install flathub io.github.itzraynx.NokiatisLauncher
 
 …or just search for **“Nokiatis Launcher”** in KDE Discover / GNOME Software.
 
-## 📋 Submission checklist (steps only the developer can do)
+## 📋 Submission checklist
 
-1. **Add screenshots** — take 1–3 screenshots of the running launcher
-   (e.g. the main window) and commit them here as
-   `flatpak/screenshots/main-window.png` etc.
-   Flathub **rejects** submissions without real screenshots.
-   Update the `<screenshots>` URLs in the metainfo XML if you use other names.
+1. ✅ **Screenshots added** — 6 real screenshots in `flatpak/screenshots/`
+   (home, discover modpacks, create instance, add account, self-host servers,
+   screenshots view). The Settings screenshot was skipped because it shows a
+   Windows build number in the app footer — a Linux one can replace it later.
 2. **Create a Flathub account** — go to <https://flathub.org> → *Log in* →
    sign in with your GitHub account (`itzraynx`).
 3. **Open the submission PR** — fork <https://github.com/flathub/flathub>,
    copy the 6 files from this folder into the fork's root and open a PR titled
-   **“Add io.github.itzraynx.NokiatisLauncher”**. (I can do this step for you
-   with your GitHub token — just ask.)
+   **“Add io.github.itzraynx.NokiatisLauncher”**. (This step is done
+   automatically with the developer's GitHub token — see the PR link below.)
 4. **Wait for review** — Flathub's bot performs a test build and a human
-   reviews the PR. Fix any comments it posts (it will flag the screenshots if
-   they are missing).
+   reviews the PR. Fix any comments it posts.
 5. **Verify your app ID** — after the PR is merged, open
    <https://flathub.org/verification> and verify `io.github.itzraynx…`
    by proving you control the GitHub account `itzraynx`. Until verified, the
